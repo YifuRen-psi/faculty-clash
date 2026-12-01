@@ -11,6 +11,11 @@ const Combat = (() => {
     low:     { startup: 10, active: 5, recovery: 23, range: 94,  top: 60,  bottom: 34,  damage: 12, stun: 19, block: 12, push: 20, pose: 'low', level: 'low' },
     air:     { startup: 7,  active: 8, recovery: 15, range: 88,  top: 126, bottom: 63,  damage: 10, stun: 17, block: 10, push: 17, pose: 'heavy', level: 'high' },
     special: { startup: 16, active: 1, recovery: 25, damage: 13, stun: 20, block: 13, push: 23, pose: 'heavy', level: 'mid' },
+    sweep:   { startup: 10, active: 5, recovery: 23, range: 103, top: 45,  bottom: 16,  damage: 12, stun: 19, block: 12, push: 20, level: 'low',  label: '低段扫击' },
+    airKick: { startup: 7,  active: 8, recovery: 15, range: 89,  top: 69,  bottom: 10,  damage: 10, stun: 17, block: 10, push: 17, level: 'high' },
+    brace:   { startup: 8,  active: 5, recovery: 26, range: 59,  top: 202, bottom: 127, damage: 14, stun: 22, block: 11, push: 18, level: 'mid',  label: '升架' },
+    rush:    { startup: 15, active: 6, recovery: 25, range: 83,  top: 126, bottom: 64,  damage: 16, stun: 23, block: 13, push: 29, level: 'mid',  label: '肩甲突进', advance: 6.5 },
+    follow:  { startup: 8,  active: 4, recovery: 21, range: 100, top: 140, bottom: 92,  damage: 11, stun: 21, block: 12, push: 23, level: 'mid' },
   };
   const names = ['Mark Hersam', 'Chad Mirkin'];
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -19,7 +24,7 @@ const Combat = (() => {
     return {
       index, name: names[index], x: index ? 645 : 315, y: 0, vx: 0, vy: 0,
       facing: index ? -1 : 1, health: 100, attack: null, hurt: 0, guard: 0, duck: false,
-      walk: 0, stride: 0, motion: [], lastDirection: 0, buffer: null, intent: {},
+      walk: 0, stride: 0, motion: [], lastDirection: 0, buffer: null, intent: {}, combo: 0, guardTotal: 0, landing: 0,
     };
   }
 
@@ -43,12 +48,26 @@ const Combat = (() => {
       fighter.lastDirection = direction;
       fighter.motion.push({ direction, frame: match.frame });
     }
-    fighter.motion = fighter.motion.filter(entry => match.frame - entry.frame <= 20);
+    fighter.motion = fighter.motion.filter(entry => match.frame - entry.frame <= (fighter.index === 0 ? 28 : 20));
     if (intent.light || intent.heavy || intent.special) {
-      const sequence = fighter.motion.slice(-3).map(entry => entry.direction).join('');
-      const special = intent.special || (intent.light && sequence === '236' && fighter.y === 0);
-      fighter.buffer = { key: special ? 'special' : intent.heavy ? 'heavy' : 'light', until: match.frame + 7 };
-      if (special) fighter.motion.length = 0;
+      const motion = fighter.index === 0 ? fighter.motion.filter(entry => entry.direction !== 5) : fighter.motion;
+      const sequence = motion.slice(-3).map(entry => entry.direction).join('');
+      let key = intent.heavy ? 'heavy' : 'light';
+      let command = false;
+      if (intent.special || (intent.light && direction === 6 && sequence === '236' && fighter.y === 0)) {
+        key = 'special';
+        command = true;
+      } else if (fighter.index === 0 && fighter.y === 0) {
+        if (intent.heavy && direction === 4 && sequence === '214') {
+          key = 'rush';
+          command = true;
+        } else if (intent.light && ((direction === 3 && sequence === '623') || direction === 2)) {
+          key = 'brace';
+          command = sequence === '623';
+        }
+      }
+      fighter.buffer = { key, down: !!intent.down, until: match.frame + (fighter.index === 0 ? 10 : 7) };
+      if (command) fighter.motion.length = 0;
     }
   }
 
@@ -73,7 +92,7 @@ const Combat = (() => {
     intent.down = false;
     if (opponent.attack && gap < 145 && choice < .55 && fighter.y === 0) {
       intent.x = -fighter.facing;
-      intent.down = opponent.attack.id === 'low';
+      intent.down = moves[opponent.attack.id].level === 'low';
     } else if (gap > 150) {
       if (choice < .26 && !match.projectiles.some(shot => shot.owner === fighter)) intent.special = true;
       else {
@@ -93,24 +112,39 @@ const Combat = (() => {
     return intent;
   }
 
-  function startAttack(fighter, projectiles) {
-    const key = fighter.buffer.key;
+  function startAttack(fighter, projectiles, follow = false) {
+    const { key, down } = fighter.buffer;
     const air = fighter.y > 0;
     if (key === 'special' && air) return;
     if (air && fighter.airAttacked) return;
     fighter.buffer = null;
     if (key === 'special' && projectiles.some(shot => shot.owner === fighter)) return;
-    const id = air ? 'air' : key === 'heavy' && fighter.duck ? 'low' : key;
-    fighter.attack = { id, age: 0, facing: fighter.facing, spent: false };
+    let id = key;
+    if (air) id = fighter.index === 0 ? 'airKick' : 'air';
+    else if (follow && key === 'heavy') id = 'follow';
+    else if (key === 'heavy' && down) id = fighter.index === 0 ? 'sweep' : 'low';
+    fighter.attack = { id, age: follow && id === 'special' ? 4 : 0, facing: fighter.facing, spent: false };
     if (air) fighter.airAttacked = true;
-    if (id !== 'low') fighter.duck = false;
+    fighter.duck = moves[id].level === 'low';
+  }
+
+  function mayFollow(fighter) {
+    const attack = fighter.attack;
+    const buffered = fighter.buffer;
+    if (fighter.index !== 0 || !attack || attack.contact !== 'hit' || !buffered) return false;
+    const move = moves[attack.id];
+    if (attack.age > move.startup + move.active + 3) return false;
+    if (attack.id === 'light') return buffered.key === 'heavy' && !buffered.down;
+    return (attack.id === 'heavy' || attack.id === 'follow') && buffered.key === 'special';
   }
 
   function advanceFighter(fighter, match) {
     if (fighter.hurt) fighter.hurt--;
     if (fighter.guard) fighter.guard--;
+    if (fighter.landing) fighter.landing--;
     const { intent } = fighter;
     const grounded = fighter.y === 0;
+    if (mayFollow(fighter)) startAttack(fighter, match.projectiles, true);
     if (!fighter.attack && !fighter.hurt && !fighter.guard) {
       fighter.duck = grounded && !!intent.down;
       if (fighter.buffer) startAttack(fighter, match.projectiles);
@@ -132,16 +166,24 @@ const Combat = (() => {
       fighter.vy -= .53;
       if (fighter.y === 0) {
         fighter.vx = fighter.vy = 0;
-        if (fighter.attack?.id === 'air') fighter.attack = null;
+        fighter.landing = 4;
+        if (fighter.attack && moves[fighter.attack.id].level === 'high') fighter.attack = null;
       }
     }
     if (!fighter.attack) return;
     const attack = fighter.attack;
     const move = moves[attack.id];
     attack.age++;
+    if (move.advance && attack.age >= move.startup - 3 && attack.age < move.startup + move.active) {
+      fighter.x = clamp(fighter.x + move.advance * attack.facing, edge, width - edge);
+    }
+    if (attack.age === move.startup && (move.label || attack.id === 'low')) {
+      announce(match, move.label || '低段重击');
+    }
     if (attack.id === 'special' && attack.age === move.startup) {
       match.projectiles.push({
-        owner: fighter, facing: attack.facing, x: fighter.x + 45 * attack.facing, y: 106,
+        owner: fighter, facing: attack.facing,
+        x: fighter.x + (fighter.index ? 45 : 67) * attack.facing, y: fighter.index ? 106 : 117,
         speed: fighter.index ? 6.4 : 8.1, life: fighter.index ? 110 : 94,
       });
       announce(match, fighter.index ? '纳米脉冲' : '晶格冲击');
@@ -190,16 +232,19 @@ const Combat = (() => {
     const holdingBack = target.intent.x === direction;
     const correctHeight = move.level === 'low' ? target.intent.down : move.level !== 'high' || !target.intent.down;
     const blocked = !target.attack && !target.hurt && target.y === 0 && holdingBack && correctHeight;
+    target.combo = blocked ? 0 : target.hurt ? target.combo + 1 : 1;
     target.attack = null;
     const chip = move === moves.special ? Math.min(2, Math.max(0, target.health - 1)) : 0;
     target.health = Math.max(0, target.health - (blocked ? chip : move.damage));
     target.hurt = blocked ? 0 : move.stun;
     target.guard = blocked ? move.block : 0;
+    target.guardTotal = target.guard;
     target.duck = target.y === 0 && !!target.intent.down;
     target.vx = direction * move.push * (blocked ? .16 : .24);
     match.freeze = Math.max(match.freeze, blocked ? 3 : 5);
     match.effects.push({ ...at, blocked, duration: blocked ? 13 : 18 });
-    announce(match, blocked ? '防御' : '命中');
+    announce(match, blocked ? '防御' : target.combo > 1 ? target.combo + ' 连击' : '命中');
+    return blocked;
   }
 
   function resolveHits(match) {
@@ -208,9 +253,9 @@ const Combat = (() => {
     for (const [attacker, target] of [[first, second], [second, first]]) {
       const box = hitbox(attacker);
       if (box && overlaps(box, hurtbox(target))) {
-        const { id, facing } = attacker.attack;
-        attacker.attack.spent = true;
-        hits.push({ target, move: moves[id], facing, at: { x: target.x - 18 * facing, y: Math.min(box.top, hurtbox(target).top) - 9 } });
+        const attack = attacker.attack;
+        attack.spent = true;
+        hits.push({ target, attack, move: moves[attack.id], facing: attack.facing, at: { x: target.x - 18 * attack.facing, y: Math.min(box.top, hurtbox(target).top) - 9 } });
       }
     }
     const [leftShot, rightShot] = match.projectiles;
@@ -226,7 +271,10 @@ const Combat = (() => {
         hits.push({ target, move: moves.special, facing: shot.facing, at: { x: shot.x, y: shot.y } });
       }
     }
-    for (const hit of hits) impact(match, hit.target, hit.move, hit.facing, hit.at);
+    for (const hit of hits) {
+      const blocked = impact(match, hit.target, hit.move, hit.facing, hit.at);
+      if (hit.attack) hit.attack.contact = blocked ? 'block' : 'hit';
+    }
   }
 
   function step(match, inputs) {

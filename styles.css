@@ -41,9 +41,80 @@ canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; image-
 .bindings { flex-wrap: wrap; gap: 7px 12px; color: #c9d4d1; }
 .bindings strong { color: var(--accent); margin-right: 4px; }
 kbd { font: 600 .8rem "Consolas", monospace; display: inline-block; padding: 2px 5px; margin-inline: 1px; min-width: 1.4em; text-align: center; color: #edf1e9; border: 1px solid #405155; border-radius: 4px; background: #192529; }
-.controls p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
+.move-guide { margin-top: 18px; font-size: .85rem; line-height: 1.65; }
+.move-guide h2 { margin: 0 0 8px; font-size: 1rem; }
+.move-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.move-card { padding: 12px 14px; background: #151f24; border: 1px solid var(--line); border-radius: 5px; }
+.move-card h3 { margin: 0; font-size: .9rem; color: var(--cyan); }
+.move-card p { margin: 6px 0 0; color: #c9d4d1; }
+.move-card ol { margin: 6px 0 8px; padding-inline-start: 1.6em; }
+.move-card li + li { margin-top: 4px; }
+.guard-tip { margin: 9px 0 0; color: var(--muted); }
+.guard-tip strong { color: #d4e2df; }
+[data-mode="arcade"] .pvp-only,
+[data-mode="duel"] .arcade-play-only,
+[data-screen="title"] .play-only,
+[data-screen="select"] .play-only,
+[data-screen="title"] .arcade-play-only,
+[data-screen="select"] .arcade-play-only,
+.arcade-front[hidden], .combo-prompt[hidden] { display: none; }
+.arcade-front { position: absolute; inset: 0; display: grid; place-items: center; background: #1019219c; }
+.arcade-panel { width: min(410px, 94%); padding: 18px 23px; text-align: center; background: #141f29f2; border: 1px solid #627c80; border-radius: 8px; }
+.arcade-panel h2 { margin: 0 0 10px; font-size: clamp(1.1rem, 4vw, 2.1rem); }
+.arcade-panel p { margin: 0 0 18px; color: #c9d4d1; font-size: .9rem; }
+.primary { color: #102725; background: #8ae9de; border-color: #a4f5eb; font-weight: 700; }
+.primary:hover { color: #102725; background: #aff6ee; }
+.fighter-card { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.fighter-card strong, .fighter-card small { display: block; }
+.fighter-card small { margin-top: 4px; color: #c9d4d1; }
+.menu-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.select-front { place-items: center start; padding: 0 clamp(12px, 4vw, 46px); isolation: isolate; background: radial-gradient(ellipse at 74% 51%,#29486f,#181c38 44%,#0c1625 81%); }
+.select-art { position: absolute; z-index: -2; inset: auto 1% 0 auto; width: 76%; height: 100%; object-position: right bottom; object-fit: contain; }
+.select-front::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(90deg,#0c132aee 3%,#0c132a9c 31%,transparent 61%); }
+.select-panel { width: min(33%, 365px); min-width: 230px; padding: 0; text-align: left; background: none; border: 0; }
+.select-panel h2 { font-size: clamp(1.25rem, 3vw, 2.35rem); margin-bottom: 19px; }
+.select-panel .fighter-card { background: #16263dd1; border-color: #7790ae; padding: 12px 15px; }
+.select-panel .fighter-card strong { font-size: clamp(.92rem, 2.4vw, 1.36rem); letter-spacing: -.03em; }
+.select-panel .fighter-card small { font-size: clamp(.65rem, 1.4vw, .88rem); }
+.select-panel .menu-actions { justify-content: flex-start; }
+.arcade-hud { align-items: start; }
+.arcade-hud .life i { transform-origin: left; }
+.arcade-hud .gold .identity { flex-direction: row; }
+.arcade-wave { color: #f5edce; text-align: center; font-size: clamp(.65rem, 2vw, 1rem); }
+.arcade-wave small { display: block; margin-top: 3px; color: #cee0d9; }
+.arcade-controls { border-top: 1px solid var(--line); padding-top: 9px; }
+.arcade-help { display: flex; flex-wrap: wrap; gap: 8px 20px; color: #c9d4d1; font-size: .84rem; }
+.arcade-help strong { color: #eef7f2; margin-right: 4px; }
+.battle-skills { --disc: clamp(32px, 6.2vw, 68px); position: absolute; display: flex; align-items: end; gap: clamp(5px, 1.25vw, 13px); right: clamp(7px, 2.5vw, 24px); bottom: clamp(6px, 1.7vw, 17px); }
+.skill-slot { position: relative; width: var(--disc); text-align: center; }
+#slot-armor { --icon: url("assets/skill-armor.webp"); --rim: #79d5ff; }
+#slot-bind { --icon: url("assets/skill-bind.webp"); --rim: #7ff7cd; }
+#slot-blade { --icon: url("assets/skill-blade.webp"); --rim: #bdcaff; }
+#slot-ult { --icon: url("assets/skill-ult.webp"); --rim: #e4a9ff; }
+.skill-disc { position: relative; display: block; width: var(--disc); height: var(--disc); border: 1px solid #98aab4; border-radius: 50%; background: #121e2b; box-shadow: 0 2px 7px #080d18a0; }
+.skill-disc::before, .skill-disc::after { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: center / cover no-repeat var(--icon); }
+.skill-disc::before { filter: grayscale(1) brightness(.56); }
+.skill-disc::after { mask-image: conic-gradient(#000 var(--progress, 0%), transparent 0); }
+.skill-slot[data-ready="true"] .skill-disc { border-color: var(--rim); box-shadow: 0 0 8px color-mix(in srgb, var(--rim), transparent 75%); }
+.skill-slot kbd { position: absolute; right: 0; top: calc(var(--disc) * .72); font-size: clamp(.53rem, 1.2vw, .75rem); padding: 1px 3px; background: #172233; border-color: #778891; }
+.skill-slot strong { display: block; white-space: nowrap; color: #e5ede8; font-size: clamp(.52rem, 1.17vw, .72rem); margin-top: 4px; text-shadow: 0 1px 4px #071218, 0 1px 2px #071218; }
+.skill-slot output { position: absolute; top: 0; left: 0; width: 100%; height: var(--disc); display: grid; place-content: center; color: #f4f7ff; font-size: clamp(.57rem, 1.35vw, .96rem); font-weight: 800; text-shadow: 0 1px 3px #080d19, 0 0 5px #080d19; }
+.skill-slot[data-ready="true"]:not([data-recast="true"]) output { opacity: 0; }
+.skill-slot[data-recast="true"] output { color: #e6f9ff; font-size: clamp(.47rem, 1vw, .73rem); }
+.combo-prompt { --combo-progress: 1; position: absolute; bottom: clamp(7px, 2.2vw, 23px); left: clamp(7px, 2.5vw, 24px); min-width: min(33%, 145px); padding: 6px 8px; background: #111c29df; color: #e0fff5; font-size: clamp(.54rem, 1.45vw, .8rem); border-left: 2px solid #83e9dd; }
+.combo-prompt i { display: block; height: 2px; margin-top: 4px; background: #83e9dd; transform: scaleX(var(--combo-progress)); transform-origin: left; }
 @media (max-width: 560px) {
   main { width: calc(100% - 20px); margin-top: 16px; }
-  .controls { grid-template-columns: 1fr; }
+  .controls, .move-cards { grid-template-columns: 1fr; }
+  .top nav { flex-wrap: wrap; }
+  .arcade-panel { padding: 10px 12px; }
+  .select-panel { min-width: 145px; width: 49%; padding: 0; }
+  .select-panel h2 { margin-bottom: 9px; }
+  .select-panel .fighter-card { padding: 6px 8px; }
+  .select-panel .menu-actions { margin-top: 7px; gap: 5px; }
+  .select-panel .menu-actions button { padding: 5px 7px; font-size: .71rem; }
+  .battle-skills { --disc: clamp(38px, 8vw, 48px); gap: 7px; }
+  .skill-slot strong { letter-spacing: -.07em; }
   .identity span { display: none; }
+  .arcade-hud .identity span { display: inline; }
 }
