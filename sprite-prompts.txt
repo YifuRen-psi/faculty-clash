@@ -1,0 +1,11 @@
+共用段落
+
+Use case: stylized-concept. Production sprite sheet for an original 2D fighting game. Generate a landscape 3-column by 2-row evenly spaced contact sheet of SIX independent full-body poses for the SAME fighter, all facing RIGHT, clean authentic 32-bit hand-pixeled arcade style, crisp silhouettes, hard angular shading. Genuine transparent background, no floor or cast shadows, no text, no panel frames, no logos, no effects, no other objects. Exact equal invisible rectangular cells, generous gutters and no crossing cell edges, consistent anatomy and height, feet on a shared baseline in each row. Keep head, hands and shoes fully in frame. Pose order reading left-to-right: TOP LEFT standing combat guard with knees bent, TOP CENTER midstep with a different leg stride and guard hands up, TOP RIGHT crouched defensive guard. BOTTOM LEFT fast straight jab arm extended right, BOTTOM CENTER powerful long forward attack with strong body twist and distinct silhouette, BOTTOM RIGHT recoil leaning back left with fists opened and knees buckling. Draw only the six poses, no extra poses.
+
+Mark Hersam
+
+Fighter based on the left professor character in the provided concept: middle-aged male materials researcher, swept wavy salt-and-pepper dark hair, angular features, fitted rich violet long lab coat with asymmetric segmented charcoal hexagonal armor on shoulders and forearms, pale lavender open-collar shirt, dark slate trousers and combat boots, small electric cyan accents, unarmed, original game character. Preserve the left reference character's palette and character identity. Use the provided screenshot strictly as a costume/mood reference, omit all its UI and other elements.
+
+Chad Mirkin
+
+Fighter based on the right professor character in the provided concept: middle-aged male nanomaterials researcher, receding short dark hair and clean shaven, dark deep aubergine tailored suit, cream shirt, violet necktie, thin metallic amber accent trim and golden cuff details, dark polished shoes, unarmed, original game character. Strong elegant upright stance, bottom-center attack is a forward palm thrust. Preserve the right reference character's palette and identity, but face RIGHT like the other sprite. Use the provided screenshot strictly as a costume/mood reference, omit all its UI and other elements.

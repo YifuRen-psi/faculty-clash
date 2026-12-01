@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faculty Clash · 2D 格斗 Demo</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="combat.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <h1>Faculty <span>Clash</span></h1>
+      <nav aria-label="对战模式">
+        <button id="solo" aria-pressed="true">单人对战</button>
+        <button id="versus" aria-pressed="false">本地双人</button>
+      </nav>
+    </header>
+    <section class="arena" aria-label="格斗擂台">
+      <canvas id="stage" width="960" height="540" tabindex="0" aria-label="横版格斗画面。键盘操作见下方。"></canvas>
+      <div class="hud">
+        <div class="player cyan">
+          <div class="identity"><strong>Mark Hersam</strong><span>晶格铸造者</span></div>
+          <div class="life" role="meter" aria-label="Mark Hersam 生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="p1-life"></i></div>
+        </div>
+        <output id="time" aria-label="剩余秒数">60</output>
+        <div class="player gold">
+          <div class="identity"><strong>Chad Mirkin</strong><span id="opponent-type">CPU</span></div>
+          <div class="life" role="meter" aria-label="Chad Mirkin 生命值" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="p2-life"></i></div>
+        </div>
+      </div>
+      <div class="overlay" id="overlay" hidden>
+        <div>
+          <h2 id="result"></h2>
+          <button id="replay">再打一局</button>
+        </div>
+      </div>
+    </section>
+    <div class="toolbar">
+      <small id="notice" role="status"></small>
+      <label><input type="checkbox" id="debug"> 碰撞框</label>
+      <button id="restart">重开 <kbd>R</kbd></button>
+    </div>
+    <section class="controls" aria-label="键盘操作">
+      <div class="bindings cyan">
+        <strong>P1</strong>
+        <span><kbd>A</kbd><kbd>D</kbd> 移动 / 防御</span>
+        <span><kbd>W</kbd><kbd>S</kbd> 跳 / 蹲</span>
+        <span><kbd>J</kbd><kbd>K</kbd> 轻击 / 重击</span>
+      </div>
+      <div class="bindings gold">
+        <strong>P2</strong>
+        <span><kbd>←</kbd><kbd>→</kbd> 移动 / 防御</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> 跳 / 蹲</span>
+        <span><kbd>N</kbd><kbd>M</kbd> 轻击 / 重击</span>
+      </div>
+      <p>按住远离对手的方向防御，后下防御低段。必杀技 <kbd>↓</kbd> <kbd>↘</kbd> <kbd>→</kbd> + 轻击，换边后方向镜像。</p>
+    </section>
+  </main>
+</body>
+</html>
